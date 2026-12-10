@@ -80,9 +80,9 @@ documentation/                 документация, презентация 
 
 ## Документация
 
-- `docs/The-Cube-Documentation.docx` – техническа документация;
-- `docs/The-Cube-Presentation.pptx` – презентация за защита;
-- `docs/img/` – архитектурна схема, етапи на решавача, път на жеста, начален екран.
+- `documentation/The-Cube-Documentation.docx` – техническа документация;
+- `documentation/The-Cube-Presentation.pptx` – презентация за защита;
+- `documentation/img/` – архитектурна схема, етапи на решавача, път на жеста, начален екран.
 
 ## Лицензи на трети страни
 
