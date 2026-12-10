@@ -61,7 +61,7 @@ style.css             стилове и теми
 js/                   модули: сцена, контроли, решавач, урок, жестове, Bluetooth
 vendor/mediapipe/     MediaPipe runtime и модел (локално, без CDN)
 vendor/smartcube/     библиотека за „умния“ куб + лиценз
-docs/                 документация, презентация и фигури
+documentation/                 документация, презентация и фигури
 ```
 
 Основни модули: `main.js`/`game.js` (състояния и менюта), `world.js`/`cube.js` (сцена, 27 части, 54 стикера), `controls.js` (един вход за всички източници), `tutorial-solver.js`/`tutorial.js` (решавач и урок), `hand-tracking.js`/`hand-hologram.js` (MediaPipe и прицел), `smartcube.js` (Bluetooth).
