@@ -7,7 +7,7 @@
 		<meta
 			name="viewport"
 			content="width=device-width,height=device-height,user-scalable=no,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0" />
-		<link rel="stylesheet" href="./style.css?v=6" />
+		<link rel="stylesheet" href="./style.css?v=7" />
 	</head>
 	<body>
 		<div class="ui">
@@ -88,6 +88,8 @@
 				<button class="btn btn--br btn--reset">
 					<icon reset></icon>
 				</button>
+				<button class="btn btn--mp">1v1</button>
+				<button class="btn btn--join">Join</button>
 			</div>
 
 			<button
@@ -179,7 +181,39 @@
 				</label>
 			</div>
 
+			<div class="mp" hidden>
+				<div class="mp__head">
+					<span class="mp__title">1v1 Race</span>
+					<b class="mp__code" hidden></b>
+				</div>
+				<div class="mp__status" role="status" aria-live="polite"></div>
+				<div class="mp__join" hidden>
+					<input class="mp__input" type="text" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Room code" />
+					<button class="mp__connect" type="button">Join</button>
+				</div>
+				<div class="mp__opponent" hidden>
+					<div class="mp__opponent-head">
+						<span>Opponent</span>
+						<b class="mp__opponent-moves">0 moves</b>
+					</div>
+					<canvas class="mp__canvas" width="240" height="180" aria-label="Opponent cube"></canvas>
+				</div>
+				<div class="mp__result" hidden>
+					<div class="mp__row"><span>You</span><b class="mp__me">-</b></div>
+					<div class="mp__row"><span>Opponent</span><b class="mp__op">-</b></div>
+					<div class="mp__outcome"></div>
+					<button class="mp__rematch" type="button">Rematch</button>
+				</div>
+				<div class="mp__actions">
+					<button class="mp__ready" type="button" hidden>Ready</button>
+					<button class="mp__leave" type="button">Leave</button>
+				</div>
+			</div>
+
 		</div>
+		<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+		<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+		<script src="./js/firebase-config.js"></script>
 		<script src="./js/three.min.js"></script>
 		<script src="./vendor/mediapipe/vision_bundle.js"></script>
 		<script src="./vendor/smartcube/smartcube.min.js"></script>
@@ -190,26 +224,28 @@
 		<script src="./js/easing.js"></script>
 		<script src="./js/tween.js"></script>
 		<script src="./js/draggable.js"></script>
-		<script src="./js/controls.js?v=3"></script>
+		<script src="./js/controls.js?v=4"></script>
 		<script src="./js/hand-tracking.js"></script>
 		<script src="./js/hand-hologram.js?v=4"></script>
-		<script src="./js/realistic-mode.js?v=11"></script>
-		<script src="./js/smartcube.js?v=2"></script>
+		<script src="./js/realistic-mode.js?v=12"></script>
+		<script src="./js/smartcube.js?v=3"></script>
 		<script src="./js/tutorial-solver.js?v=1"></script>
-		<script src="./js/tutorial.js?v=2"></script>
+		<script src="./js/tutorial.js?v=3"></script>
 		<script src="./js/scrambler.js"></script>
 		<script src="./js/transition.js"></script>
-		<script src="./js/timer.js"></script>
+		<script src="./js/timer.js?v=2"></script>
 		<script src="./js/range.js"></script>
 		<script src="./js/preferences.js"></script>
 		<script src="./js/confetti.js"></script>
 		<script src="./js/scores.js"></script>
-		<script src="./js/storage.js"></script>
+		<script src="./js/storage.js?v=2"></script>
 		<script src="./js/themes.js"></script>
 		<script src="./js/theme-editor.js"></script>
 		<script src="./js/states.js"></script>
 		<script src="./js/icons.js?v=3"></script>
-		<script src="./js/game.js?v=3"></script>
+		<script src="./js/opponent.js"></script>
+		<script src="./js/multiplayer.js"></script>
+		<script src="./js/game.js?v=4"></script>
 		<script src="./js/main.js"></script>
 	</body>
 </html>

@@ -89,6 +89,7 @@ class Controls {
 
     this.onSolved = () => {};
     this.onMove = () => {};
+    this.onUserMove = () => {};
 
     this.momentum = [];
 
@@ -96,11 +97,26 @@ class Controls {
     this.state = STILL;
     this.enabled = false;
 
+    this.isScrambling = false;
+    this.moveName = null;
+
+    this.queue = [];
+    this.queueIndex = 0;
+    this.queueMs = 100;
+    this.queueDone = null;
+    this.queueTimer = null;
+    this.queueActive = false;
+
+    this.rotationTarget = 0;
+    this.rotationValue = 0;
+
     this.initDraggable();
 
   }
 
   enable() {
+
+    if ( this.isScrambling ) return;
 
     this.draggable.enable();
     this.enabled = true;
@@ -120,6 +136,7 @@ class Controls {
 
     this.draggable.onDragStart = position => {
 
+      if ( this.isScrambling ) return;
       if ( this.scramble !== null ) return;
       if ( this.state === PREPARING || this.state === ROTATING ) return;
 
@@ -172,6 +189,7 @@ class Controls {
 
     this.draggable.onDragMove = position => {
 
+      if ( this.isScrambling ) return;
       if ( this.scramble !== null ) return;
       if ( this.state === STILL || ( this.state === ANIMATING && this.gettingDrag === false ) ) return;
 
@@ -239,6 +257,7 @@ class Controls {
 
     this.draggable.onDragEnd = position => {
 
+      if ( this.isScrambling ) return;
       if ( this.scramble !== null ) return;
       if ( this.state !== ROTATING ) {
 
@@ -260,6 +279,8 @@ class Controls {
       const delta = angle - this.flipAngle;
 
       if ( this.flipType === 'layer' ) {
+
+        this.moveName = this.notation( delta );
 
         this.rotateLayer( delta, false, layer => {
 
@@ -287,18 +308,23 @@ class Controls {
 
   }
 
-  rotateLayer( rotation, scramble, callback, countMove = true ) {
+  rotateLayer( rotation, scramble, callback, countMove = true, duration = null ) {
 
     const config = scramble ? 0 : this.flipConfig;
 
     const easing = this.flipEasings[ config ];
-    const duration = this.flipSpeeds[ config ];
+    const speed = ( typeof duration === 'number' ) ? duration : this.flipSpeeds[ config ];
     const bounce = ( config == 2 ) ? this.bounceCube() : ( () => {} );
+
+    this.rotationTarget = rotation;
+    this.rotationValue = 0;
 
     this.rotationTween = new Tween( {
       easing: easing,
-      duration: duration,
+      duration: speed,
       onUpdate: tween => {
+
+        this.rotationValue = tween.value;
 
         let deltaAngle = tween.delta * rotation;
         this.group.rotateOnAxis( this.flipAxis, deltaAngle );
@@ -307,7 +333,10 @@ class Controls {
       },
       onComplete: () => {
 
-        if ( ! scramble && countMove ) this.onMove();
+        if ( ! scramble && countMove ) {
+          this.onMove();
+          this.onUserMove( this.moveName );
+        }
 
         const layer = this.flipLayer.slice( 0 );
 
@@ -457,6 +486,7 @@ class Controls {
   startHandLayer( axis, layer ) {
 
     if ( this.enabled !== true ) return false;
+    if ( this.isScrambling ) return false;
     if ( this.scramble !== null ) return false;
     if ( this.state !== STILL ) return false;
     if ( ! layer || layer.length === 0 ) return false;
@@ -550,6 +580,7 @@ class Controls {
   startHandOrbit() {
 
     if ( this.enabled !== true ) return false;
+    if ( this.isScrambling ) return false;
     if ( this.scramble !== null ) return false;
     if ( this.state !== STILL ) return false;
 
@@ -644,6 +675,7 @@ class Controls {
 
     if ( this.state !== STILL ) return;
     if ( this.enabled !== true ) return;
+    if ( this.isScrambling ) return;
 
     if ( type === 'LAYER' ) {
 
@@ -652,6 +684,7 @@ class Controls {
       this.flipAxis = new THREE.Vector3();
       this.flipAxis[ move.axis ] = 1;
       this.state = ROTATING;
+      this.moveName = move.name || null;
 
       this.selectLayer( layer );
       this.rotateLayer( move.angle, false, layer => {
@@ -715,6 +748,190 @@ class Controls {
       }
 
     } );
+
+  }
+
+  notation( angle ) {
+
+    if ( Math.abs( angle ) < 1e-4 ) return null;
+    if ( ! this.flipLayer || this.flipLayer.length === 0 ) return null;
+
+    const axis = this.getMainAxis( this.flipAxis );
+    const sign = Math.sign( this.flipAxis[ axis ] ) || 1;
+    const scalar = { 2: 6, 3: 3, 4: 4, 5: 3 }[ this.game.cube.size ];
+    const piece = this.game.cube.pieces[ this.flipLayer[ 0 ] ];
+    const side = Math.round( piece.position[ axis ] * scalar );
+
+    if ( Math.abs( side ) !== 1 ) return null;
+
+    const face = {
+      x: side > 0 ? 'R' : 'L',
+      y: side > 0 ? 'U' : 'D',
+      z: side > 0 ? 'F' : 'B',
+    }[ axis ];
+
+    let quarter = angle * sign;
+
+    while ( quarter > Math.PI ) quarter -= Math.PI * 2;
+    while ( quarter <= - Math.PI ) quarter += Math.PI * 2;
+
+    const base = this.game.scrambler.convertMove( face ).angle;
+
+    if ( Math.abs( Math.abs( quarter ) - Math.PI ) < 1e-4 ) return face + '2';
+
+    return face + ( quarter * base > 0 ? '' : "'" );
+
+  }
+
+  playMoves( moves, ms, onDone ) {
+
+    this.cancelQueue();
+
+    this.queue = moves ? moves.slice() : [];
+    this.queueIndex = 0;
+    this.queueMs = ( typeof ms === 'number' ) ? ms : 100;
+    this.queueDone = ( typeof onDone === 'function' ) ? onDone : null;
+    this.queueActive = false;
+
+    this.isScrambling = true;
+    this.disable();
+    this.state = STILL;
+
+    this.queueTimer = setTimeout( () => this.finishQueueNow(), 4500 );
+
+    this.nextQueued();
+
+  }
+
+  nextQueued() {
+
+    if ( this.queueIndex >= this.queue.length ) {
+      this.completeQueue();
+      return;
+    }
+
+    const move = this.queue[ this.queueIndex ];
+    const layer = this.getLayer( move.position );
+
+    this.flipAxis = new THREE.Vector3();
+    this.flipAxis[ move.axis ] = 1;
+    this.state = ROTATING;
+    this.queueActive = true;
+
+    this.selectLayer( layer );
+
+    this.rotateLayer( move.angle, true, () => {
+
+      this.queueActive = false;
+      this.queueIndex++;
+      this.nextQueued();
+
+    }, false, this.queueMs );
+
+  }
+
+  completeQueue() {
+
+    if ( this.queueTimer ) clearTimeout( this.queueTimer );
+    this.queueTimer = null;
+
+    this.queue = [];
+    this.queueIndex = 0;
+    this.queueActive = false;
+    this.isScrambling = false;
+    this.state = STILL;
+
+    const done = this.queueDone;
+    this.queueDone = null;
+
+    if ( typeof done === 'function' ) done();
+
+  }
+
+  finishQueueNow() {
+
+    if ( this.queueTimer ) clearTimeout( this.queueTimer );
+    this.queueTimer = null;
+
+    if ( this.queueActive ) {
+
+      if ( this.rotationTween ) {
+        try { this.rotationTween.stop(); } catch ( e ) {}
+        this.rotationTween = null;
+      }
+
+      if ( this.flipLayer ) {
+
+        const left = this.rotationTarget * ( 1 - ( this.rotationValue || 0 ) );
+
+        this.group.rotateOnAxis( this.flipAxis, left );
+        this.game.cube.object.rotation.setFromVector3( this.snapRotation( this.game.cube.object.rotation.toVector3() ) );
+        this.group.rotation.setFromVector3( this.snapRotation( this.group.rotation.toVector3() ) );
+        this.deselectLayer( this.flipLayer );
+
+      }
+
+      this.queueActive = false;
+      this.queueIndex++;
+
+    }
+
+    while ( this.queueIndex < this.queue.length ) {
+      this.applyMoveInstant( this.queue[ this.queueIndex ] );
+      this.queueIndex++;
+    }
+
+    this.completeQueue();
+
+  }
+
+  cancelQueue() {
+
+    if ( this.queueTimer ) clearTimeout( this.queueTimer );
+    this.queueTimer = null;
+
+    if ( this.queueActive ) {
+
+      if ( this.rotationTween ) {
+        try { this.rotationTween.stop(); } catch ( e ) {}
+      }
+
+      if ( this.flipLayer ) {
+        this.group.rotation.set( 0, 0, 0 );
+        this.deselectLayer( this.flipLayer );
+      }
+
+      this.rotationTween = null;
+      this.queueActive = false;
+      this.queueIndex++;
+
+    }
+
+    this.queue = [];
+    this.queueIndex = 0;
+    this.queueDone = null;
+    this.isScrambling = false;
+    this.state = STILL;
+    this.group.rotation.set( 0, 0, 0 );
+
+  }
+
+  applyMoveInstant( move ) {
+
+    const layer = this.getLayer( move.position );
+
+    this.flipAxis = new THREE.Vector3();
+    this.flipAxis[ move.axis ] = 1;
+
+    this.selectLayer( layer );
+    this.group.rotateOnAxis( this.flipAxis, move.angle );
+
+    this.game.cube.object.rotation.setFromVector3( this.snapRotation( this.game.cube.object.rotation.toVector3() ) );
+    this.group.rotation.setFromVector3( this.snapRotation( this.group.rotation.toVector3() ) );
+
+    this.deselectLayer( this.flipLayer );
+    this.group.rotation.set( 0, 0, 0 );
+    this.state = STILL;
 
   }
 

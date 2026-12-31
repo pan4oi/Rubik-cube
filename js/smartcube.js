@@ -103,70 +103,90 @@ class SmartCubeMode {
 
   bindUi() {
 
-    if ( this.dom.toggle ) {
+    this.onToggleClick = event => {
 
-      this.dom.toggle.addEventListener( 'click', event => {
+      event.stopPropagation();
+      this.togglePanel();
 
-        event.stopPropagation();
-        this.togglePanel();
+    };
 
-      }, false );
+    this.onConnectClick = event => {
 
-    }
+      event.stopPropagation();
+      this.connect( false );
 
-    if ( this.dom.connect ) {
+    };
 
-      this.dom.connect.addEventListener( 'click', event => {
+    this.onAllClick = event => {
 
-        event.stopPropagation();
-        this.connect( false );
+      event.stopPropagation();
+      this.connect( true );
 
-      }, false );
+    };
 
-    }
+    this.onSyncClick = event => {
 
-    if ( this.dom.all ) {
+      event.stopPropagation();
+      this.requestSync( true );
 
-      this.dom.all.addEventListener( 'click', event => {
+    };
 
-        event.stopPropagation();
-        this.connect( true );
+    this.onDisconnectClick = event => {
 
-      }, false );
+      event.stopPropagation();
+      this.disconnect();
 
-    }
+    };
 
-    if ( this.dom.sync ) {
-
-      this.dom.sync.addEventListener( 'click', event => {
-
-        event.stopPropagation();
-        this.requestSync( true );
-
-      }, false );
-
-    }
-
-    if ( this.dom.disconnect ) {
-
-      this.dom.disconnect.addEventListener( 'click', event => {
-
-        event.stopPropagation();
-        this.disconnect();
-
-      }, false );
-
-    }
-
-    window.addEventListener( 'keydown', event => {
+    this.onKeyDown = event => {
 
       if ( event.repeat ) return;
+      if ( this.game.gameMode === 'multiplayer' ) return;
       if ( event.key !== 'b' && event.key !== 'B' ) return;
       if ( this.game.state !== STATE.Playing ) return;
 
       this.togglePanel();
 
-    }, false );
+    };
+
+    if ( this.dom.toggle ) this.dom.toggle.addEventListener( 'click', this.onToggleClick, false );
+    if ( this.dom.connect ) this.dom.connect.addEventListener( 'click', this.onConnectClick, false );
+    if ( this.dom.all ) this.dom.all.addEventListener( 'click', this.onAllClick, false );
+    if ( this.dom.sync ) this.dom.sync.addEventListener( 'click', this.onSyncClick, false );
+    if ( this.dom.disconnect ) this.dom.disconnect.addEventListener( 'click', this.onDisconnectClick, false );
+
+    window.addEventListener( 'keydown', this.onKeyDown, false );
+    this.enabled = true;
+
+  }
+
+  enable() {
+
+    if ( this.enabled ) return;
+    this.enabled = true;
+
+    if ( this.dom.toggle ) this.dom.toggle.addEventListener( 'click', this.onToggleClick, false );
+    if ( this.dom.connect ) this.dom.connect.addEventListener( 'click', this.onConnectClick, false );
+    if ( this.dom.all ) this.dom.all.addEventListener( 'click', this.onAllClick, false );
+    if ( this.dom.sync ) this.dom.sync.addEventListener( 'click', this.onSyncClick, false );
+    if ( this.dom.disconnect ) this.dom.disconnect.addEventListener( 'click', this.onDisconnectClick, false );
+
+    window.addEventListener( 'keydown', this.onKeyDown, false );
+
+  }
+
+  disable() {
+
+    if ( ! this.enabled ) return;
+    this.enabled = false;
+
+    if ( this.dom.toggle ) this.dom.toggle.removeEventListener( 'click', this.onToggleClick, false );
+    if ( this.dom.connect ) this.dom.connect.removeEventListener( 'click', this.onConnectClick, false );
+    if ( this.dom.all ) this.dom.all.removeEventListener( 'click', this.onAllClick, false );
+    if ( this.dom.sync ) this.dom.sync.removeEventListener( 'click', this.onSyncClick, false );
+    if ( this.dom.disconnect ) this.dom.disconnect.removeEventListener( 'click', this.onDisconnectClick, false );
+
+    window.removeEventListener( 'keydown', this.onKeyDown, false );
 
   }
 
@@ -174,18 +194,27 @@ class SmartCubeMode {
   // as the camera button. The connection itself survives between games.
   setPlaying( playing ) {
 
+    playing = playing && this.game.gameMode !== 'multiplayer';
+
     this.playing = playing;
 
     if ( this.dom.toggle ) this.dom.toggle.hidden = ! playing || ! this.supported;
 
-    if ( ! playing ) {
+    if ( playing ) {
 
-      this.closePanel();
-      this.queue = [];
-      this.deferred = [];
-      this.clearQueueTimer();
+      this.enable();
+      return;
 
     }
+
+    this.closePanel();
+    this.queue = [];
+    this.deferred = [];
+    this.clearQueueTimer();
+
+    if ( this.game.gameMode === 'multiplayer' && this.connection ) this.disconnect();
+
+    this.disable();
 
   }
 

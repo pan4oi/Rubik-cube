@@ -11,9 +11,10 @@ class Timer extends Animation {
     
   }
 
-  start( continueGame ) {
+  start( continueGame, startAt ) {
 
-    this.startTime = continueGame ? ( Date.now() - this.deltaTime ) : Date.now();
+    this.startTime = ( typeof startAt === 'number' && startAt > 0 ) ? startAt :
+      ( continueGame ? ( Date.now() - this.deltaTime ) : Date.now() );
     this.deltaTime = 0;
     this.converted = this.convert();
 
@@ -33,7 +34,7 @@ class Timer extends Animation {
   stop() {
 
     this.currentTime = Date.now();
-    this.deltaTime = this.currentTime - this.startTime;
+    this.deltaTime = Math.max( 0, this.currentTime - this.startTime );
     this.convert();
 
     super.stop();
@@ -47,7 +48,7 @@ class Timer extends Animation {
     const old = this.converted;
 
     this.currentTime = Date.now();
-    this.deltaTime = this.currentTime - this.startTime;
+    this.deltaTime = Math.max( 0, this.currentTime - this.startTime );
     this.convert();
 
     if ( this.converted != old ) {

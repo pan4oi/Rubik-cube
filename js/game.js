@@ -10,7 +10,7 @@ const STATE = {
 };
 
 const BUTTONS = {
-  Menu: [ 'stats', 'prefs' ],
+  Menu: [ 'stats', 'prefs', 'mp', 'join' ],
   Playing: [ 'back' ],
   Complete: [],
   Stats: [],
@@ -47,6 +47,8 @@ class Game {
         stats: document.querySelector( '.btn--stats' ),
         reset: document.querySelector( '.btn--reset' ),
         theme: document.querySelector( '.btn--theme' ),
+        mp: document.querySelector( '.btn--mp' ),
+        join: document.querySelector( '.btn--join' ),
       },
     };
 
@@ -62,12 +64,17 @@ class Game {
     this.confetti = new Confetti( this );
     this.themes = new Themes( this );
     this.themeEditor = new ThemeEditor( this );
+    this.gameMode = 'solo';
+    this.soloSetup = null;
+
     this.realistic = new RealisticMode( this );
     this.smartcube = new SmartCubeMode( this );
 
     this.initActions();
 
     this.tutorial = new TutorialMode( this );
+
+    this.multiplayer = new MpGame( this );
 
     this.state = STATE.Menu;
     this.newGame = false;
@@ -101,6 +108,7 @@ class Game {
 
       if ( this.transition.activeTransitions > 0 ) return;
       if ( this.state === STATE.Playing ) return;
+      if ( this.gameMode === 'multiplayer' ) return;
 
       if ( this.state === STATE.Menu ) {
 
@@ -143,6 +151,11 @@ class Game {
 
       if ( this.state === STATE.Playing ) {
 
+        if ( this.gameMode === 'multiplayer' ) {
+          this.multiplayer.leave();
+          return;
+        }
+
         this.game( HIDE );
 
       } else if ( this.state === STATE.Prefs ) {
@@ -173,7 +186,14 @@ class Game {
 
     this.dom.buttons.stats.onclick = event => this.stats( SHOW );
 
-    this.controls.onSolved = () => this.complete( SHOW );
+    this.controls.onSolved = () => {
+
+      if ( this.gameMode === 'multiplayer' ) this.multiplayer.finish();
+      else this.complete( SHOW );
+
+    };
+
+    this.controls.onUserMove = move => this.multiplayer.onLocalMove( move );
 
   }
 
@@ -181,7 +201,9 @@ class Game {
 
     if ( show ) {
 
-      if ( ! this.saved ) {
+      const multiplayer = this.gameMode === 'multiplayer';
+
+      if ( ! multiplayer && ! this.saved ) {
 
         this.scrambler.scramble();
         this.controls.scrambleCube();
@@ -189,15 +211,16 @@ class Game {
 
       }
 
-      const duration = this.saved ? 0 :
-        this.scrambler.converted.length * ( this.controls.flipSpeeds[0] + 10 );
+      const duration = this.saved ? 0 : ( multiplayer ? 1500 :
+        this.scrambler.converted.length * ( this.controls.flipSpeeds[0] + 10 ) );
 
       this.state = STATE.Playing;
-      this.saved = true;
+
+      if ( ! multiplayer ) this.saved = true;
 
       this.realistic.setPlaying( true );
       this.smartcube.setPlaying( true );
-      this.tutorial.setPlaying( true );
+      this.tutorial.setPlaying( ! multiplayer );
 
       this.transition.buttons( BUTTONS.None, BUTTONS.Menu );
 
@@ -212,6 +235,8 @@ class Game {
       }, this.transition.durations.zoom - 1000 );
 
       setTimeout( () => {
+
+        if ( multiplayer ) return;
 
         this.controls.enable();
         if ( ! this.newGame ) this.timer.start( true );
@@ -231,7 +256,15 @@ class Game {
       this.transition.zoom( STATE.Menu, 0 );
 
       this.controls.disable();
-      if ( ! this.newGame ) this.timer.stop();
+
+      if ( this.gameMode === 'multiplayer' ) {
+        this.timer.reset();
+        this.timer.convert();
+        this.timer.setText();
+      } else if ( ! this.newGame ) {
+        this.timer.stop();
+      }
+
       this.transition.timer( HIDE );
 
       setTimeout( () => this.transition.title( SHOW ), this.transition.durations.zoom - 1000 );
@@ -243,7 +276,65 @@ class Game {
 
   }
 
+  setGameMode( mode ) {
+
+    mode = ( mode === 'multiplayer' ) ? 'multiplayer' : 'solo';
+
+    if ( this.gameMode === mode ) return;
+
+    this.gameMode = mode;
+    document.body.classList.toggle( 'mode-multiplayer', mode === 'multiplayer' );
+
+    if ( mode === 'multiplayer' ) {
+
+      this.soloSetup = { size: this.cube.size, dificulty: this.scrambler.dificulty };
+
+      this.scrambler.dificulty = 0;
+      this.cube.size = 3;
+
+      if ( this.cube.sizeGenerated !== 3 ) {
+        this.cube.reset();
+        this.cube.init();
+      }
+
+    } else if ( this.soloSetup ) {
+
+      this.scrambler.dificulty = this.soloSetup.dificulty;
+      this.cube.size = this.soloSetup.size;
+      this.soloSetup = null;
+
+      if ( this.cube.sizeGenerated !== this.cube.size ) {
+        this.cube.reset();
+        this.cube.init();
+      }
+
+    }
+
+    this.realistic.setPlaying( false );
+    this.smartcube.setPlaying( false );
+    this.tutorial.setPlaying( false );
+
+  }
+
+  resetCube() {
+
+    this.saved = false;
+    this.newGame = false;
+
+    this.storage.clearGame();
+    this.controls.cancelQueue();
+    this.cube.reset();
+    this.cube.init();
+    this.timer.stop();
+    this.timer.reset();
+    this.timer.convert();
+    this.timer.setText();
+
+  }
+
   prefs( show ) {
+
+    if ( this.gameMode === 'multiplayer' ) return;
 
     if ( show ) {
 
@@ -276,6 +367,8 @@ class Game {
   }
 
   theme( show ) {
+
+    if ( this.gameMode === 'multiplayer' ) return;
 
     this.themeEditor.colorPicker( show );
     
@@ -327,6 +420,8 @@ class Game {
 
   stats( show ) {
 
+    if ( this.gameMode === 'multiplayer' ) return;
+
     if ( show ) {
 
       if ( this.transition.activeTransitions > 0 ) return;
@@ -356,6 +451,8 @@ class Game {
   }
 
   complete( show ) {
+
+    if ( this.gameMode === 'multiplayer' ) return;
 
     if ( show ) {
 

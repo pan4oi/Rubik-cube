@@ -56,6 +56,8 @@ class Storage {
 
   saveGame() {
 
+    if ( this.game.gameMode === 'multiplayer' ) return;
+
     const gameInProgress = true;
     const gameCubeData = { names: [], positions: [], rotations: [] };
     const gameTime = this.game.timer.deltaTime;

@@ -74,7 +74,7 @@ class TutorialMode {
 
       if ( event.repeat ) return;
 
-      if ( ( event.key === 't' || event.key === 'T' ) && this.game.state === STATE.Playing ) {
+      if ( ( event.key === 't' || event.key === 'T' ) && this.game.state === STATE.Playing && this.game.gameMode !== 'multiplayer' ) {
 
         this.toggle();
 
@@ -154,6 +154,7 @@ class TutorialMode {
   begin() {
 
     if ( this.game.state !== STATE.Playing ) return;
+    if ( this.game.gameMode === 'multiplayer' ) return;
 
     if ( this.game.cube.size !== 3 ) {
 

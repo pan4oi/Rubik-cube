@@ -146,33 +146,23 @@ class RealisticMode {
 
   bindUi() {
 
-    if ( this.dom.toggle ) {
+    this.onToggleClick = event => {
 
-      this.dom.toggle.addEventListener( 'click', event => {
+      event.stopPropagation();
+      this.toggle();
 
-        event.stopPropagation();
-        this.toggle();
+    };
 
-      }, false );
+    this.onSensitivityInput = () => {
 
-    }
+      this.setSensitivity( parseFloat( this.dom.sensitivity.value ) );
 
-    if ( this.dom.sensitivity ) {
+    };
 
-      this.dom.sensitivity.value = this.sensitivity;
-      this.updateSensitivityLabel();
-
-      this.dom.sensitivity.addEventListener( 'input', () => {
-
-        this.setSensitivity( parseFloat( this.dom.sensitivity.value ) );
-
-      }, false );
-
-    }
-
-    window.addEventListener( 'keydown', event => {
+    this.onKeyDown = event => {
 
       if ( event.repeat ) return;
+      if ( this.game.gameMode === 'multiplayer' ) return;
 
       if ( event.key === 'h' || event.key === 'H' ) {
 
@@ -184,7 +174,44 @@ class RealisticMode {
 
       }
 
-    }, false );
+    };
+
+    if ( this.dom.toggle ) this.dom.toggle.addEventListener( 'click', this.onToggleClick, false );
+
+    if ( this.dom.sensitivity ) {
+
+      this.dom.sensitivity.value = this.sensitivity;
+      this.updateSensitivityLabel();
+      this.dom.sensitivity.addEventListener( 'input', this.onSensitivityInput, false );
+
+    }
+
+    window.addEventListener( 'keydown', this.onKeyDown, false );
+    this.enabled = true;
+
+  }
+
+  enable() {
+
+    if ( this.enabled ) return;
+    this.enabled = true;
+
+    if ( this.dom.toggle ) this.dom.toggle.addEventListener( 'click', this.onToggleClick, false );
+    if ( this.dom.sensitivity ) this.dom.sensitivity.addEventListener( 'input', this.onSensitivityInput, false );
+
+    window.addEventListener( 'keydown', this.onKeyDown, false );
+
+  }
+
+  disable() {
+
+    if ( ! this.enabled ) return;
+    this.enabled = false;
+
+    if ( this.dom.toggle ) this.dom.toggle.removeEventListener( 'click', this.onToggleClick, false );
+    if ( this.dom.sensitivity ) this.dom.sensitivity.removeEventListener( 'input', this.onSensitivityInput, false );
+
+    window.removeEventListener( 'keydown', this.onKeyDown, false );
 
   }
 
@@ -192,10 +219,21 @@ class RealisticMode {
   // machine so leaving the game turns the camera light off.
   setPlaying( playing ) {
 
+    playing = playing && this.game.gameMode !== 'multiplayer';
+
     this.playing = playing;
 
     if ( this.dom.toggle ) this.dom.toggle.hidden = ! playing;
-    if ( ! playing ) this.deactivate();
+
+    if ( playing ) {
+
+      this.enable();
+      return;
+
+    }
+
+    this.deactivate();
+    this.disable();
 
   }
 
@@ -209,6 +247,7 @@ class RealisticMode {
   async activate() {
 
     if ( this.active || this.starting ) return;
+    if ( this.game.gameMode === 'multiplayer' ) return;
 
     if ( this.game.state !== STATE.Playing ) {
 

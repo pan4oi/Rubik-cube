@@ -996,3 +996,227 @@ body {
 		width: 218px;
 	}
 }
+/* 1v1 multiplayer */
+
+.btn--mp,
+.btn--join {
+	top: 14px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.72);
+	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font-size: 14px;
+	letter-spacing: 0.06em;
+	color: rgba(7, 13, 21, 0.62);
+	box-shadow: 0 6px 18px rgba(7, 13, 21, 0.08);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+}
+.btn--mp {
+	left: 14px;
+}
+.btn--join {
+	right: 14px;
+}
+.btn--mp:hover,
+.btn--join:hover {
+	background: #fff;
+	color: #070d15;
+}
+
+.mp {
+	position: absolute;
+	top: 62px;
+	left: 14px;
+	z-index: 6;
+	display: flex;
+	flex-flow: column nowrap;
+	gap: 8px;
+	width: clamp(230px, 23vw, 330px);
+	padding: 12px;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.86);
+	box-shadow: 0 10px 30px rgba(7, 13, 21, 0.18);
+	pointer-events: auto;
+	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+	text-transform: none;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+}
+.mp[hidden] {
+	display: none;
+}
+.mp__head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+.mp__title {
+	font-size: 13px;
+	font-weight: 700;
+	color: #070d15;
+}
+.mp__code {
+	flex: none;
+	font-size: 17px;
+	letter-spacing: 0.18em;
+	font-variant-numeric: tabular-nums;
+	color: #070d15;
+}
+.mp__code[hidden] {
+	display: none;
+}
+.mp__status {
+	min-height: 2.6em;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: rgba(7, 13, 21, 0.64);
+}
+.mp__status[data-tone='error'] {
+	color: #b91c1c;
+}
+.mp__join {
+	display: flex;
+	gap: 6px;
+}
+.mp__join[hidden] {
+	display: none;
+}
+.mp__input {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 6px 8px;
+	border: 1px solid rgba(7, 13, 21, 0.16);
+	border-radius: 7px;
+	background: #fff;
+	font: inherit;
+	font-size: 12px;
+	letter-spacing: 0.12em;
+	color: #070d15;
+	text-transform: none;
+}
+.mp__connect,
+.mp__rematch {
+	padding: 6px 10px;
+	border: 0;
+	border-radius: 7px;
+	background: #070d15;
+	color: #fff;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.mp__connect:hover,
+.mp__rematch:hover {
+	opacity: 0.86;
+}
+.mp__opponent {
+	display: flex;
+	flex-flow: column nowrap;
+	gap: 4px;
+}
+.mp__opponent[hidden] {
+	display: none;
+}
+.mp__opponent-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	font-size: 10.5px;
+	font-weight: 600;
+	color: rgba(7, 13, 21, 0.6);
+}
+.mp__canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 8px;
+	background: rgba(7, 13, 21, 0.04);
+}
+.mp__result {
+	display: flex;
+	flex-flow: column nowrap;
+	gap: 4px;
+}
+.mp__result[hidden] {
+	display: none;
+}
+.mp__row {
+	display: flex;
+	justify-content: space-between;
+	font-size: 11px;
+	color: rgba(7, 13, 21, 0.64);
+}
+.mp__row b {
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: #070d15;
+}
+.mp__outcome {
+	font-size: 12px;
+	font-weight: 700;
+	color: #070d15;
+}
+.mp__rematch {
+	align-self: flex-start;
+}
+.mp__rematch[hidden] {
+	display: none;
+}
+.mp__rematch:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.mp__actions {
+	display: flex;
+	gap: 5px;
+}
+.mp__actions button {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 6px 6px;
+	border: 0;
+	border-radius: 7px;
+	background: rgba(7, 13, 21, 0.08);
+	color: #070d15;
+	font: inherit;
+	font-size: 10px;
+	font-weight: 600;
+	cursor: pointer;
+	text-transform: none;
+}
+.mp__actions button[hidden] {
+	display: none;
+}
+.mp__actions .mp__ready {
+	background: #070d15;
+	color: #fff;
+}
+.mp__actions .mp__ready.is-ready {
+	background: rgba(7, 13, 21, 0.12);
+	color: #070d15;
+}
+.mp__actions button:hover {
+	opacity: 0.86;
+}
+.mp__actions button:focus-visible,
+.mp__connect:focus-visible,
+.mp__rematch:focus-visible,
+.mp__input:focus-visible {
+	outline: 3px solid rgba(65, 170, 200, 0.45);
+	outline-offset: 1px;
+}
+
+body.mode-multiplayer .hands__toggle,
+body.mode-multiplayer .smartcube__toggle,
+body.mode-multiplayer .tutorial__toggle {
+	display: none !important;
+}
+
+@media (max-width: 720px) {
+	.mp {
+		width: 218px;
+	}
+}
